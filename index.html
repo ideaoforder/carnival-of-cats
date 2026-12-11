@@ -354,8 +354,8 @@ function face(c,now){
  eye(c,198,240,odd?'#4fa3ff':state.eyes,k,happy);eye(c,302,240,odd?'#f2c230':state.eyes,k,happy);
  fE(c,156,284,22,13,'rgba(255,110,150,.32)');fE(c,344,284,22,13,'rgba(255,110,150,.32)');
  c.beginPath();c.moveTo(237,266);c.quadraticCurveTo(250,259,263,266);c.quadraticCurveTo(257,281,250,282);c.quadraticCurveTo(243,281,237,266);c.closePath();c.fillStyle=state.nose;c.fill();ol(c,3);
- if(mouthOpen>.08){const h=6+mouthOpen*30;E(c,250,288+h/2,15+mouthOpen*11,h/2+2);c.fillStyle='#5a2236';c.fill();ol(c,3.5);
-  c.save();E(c,250,288+h/2,15+mouthOpen*11,h/2+2);c.clip();fE(c,250,290+h,15,9,'#ff7a9a');c.restore();}
+ if(mouthOpen>.08){const h=6+mouthOpen*36,rx=15+mouthOpen*15;E(c,250,288+h/2,rx,h/2+2);c.fillStyle='#5a2236';c.fill();ol(c,3.5);
+  c.save();E(c,250,288+h/2,rx,h/2+2);c.clip();fE(c,250,290+h,15,9,'#ff7a9a');c.restore();}
  else{c.beginPath();c.moveTo(250,282);c.lineTo(250,290);c.moveTo(229,287);c.quadraticCurveTo(240,301,250,290);c.quadraticCurveTo(260,301,271,287);ol(c,3.5);}
  if(happy){c.beginPath();c.moveTo(240,294);c.quadraticCurveTo(250,312,260,294);c.closePath();c.fillStyle='#ff6f8e';c.fill();ol(c,3);}
  c.globalAlpha=.65;c.strokeStyle=INK;c.lineWidth=2.5;
@@ -747,7 +747,7 @@ function fishStep(now){
  for(const o of F.items){o.t+=dt;o.life+=dt;o.rot+=o.vr*dt;
   if(o.state==='fall'){o.y+=o.vy*dt;o.x+=Math.sin(o.t*2.5)*30*dt;
    if(!o.junk&&o.y<my&&o.y>my-200&&Math.abs(o.x-mx)<120)wantOpen=1;
-   if(Math.abs(o.x-mx)<46&&Math.abs(o.y-my)<26){
+   if(Math.abs(o.x-mx)<56&&Math.abs(o.y-my)<32){
     if(o.junk){o.state='spat';o.vy=-480;o.vx=(o.x<mx?-1:1)*260;o.vr=12;F.spat++;F.chomp=.2;pop2(pick(['blech!','ptooey!','nope!','ew!']),mx,my-90,'#9b5de5');}
     else{o.state='gone';const v=o.gold?3:1;F.caught+=v;if(o.gold)F.golds++;F.chomp=.14;pop2(o.gold?'+3!':'+1',mx+(Math.random()-.5)*40,my-80,o.gold?'#ffb703':'#4d96ff');}
    }else if(o.y>FEET-8){o.state='flop';o.y=FEET-8;o.vy=-220;o.life=0;}}
@@ -757,7 +757,7 @@ function fishStep(now){
  F.items=F.items.filter(o=>o.state!=='gone'&&!(o.state==='flop'&&o.life>1.2)&&!(o.state==='poof'&&o.life>.4)&&o.y<GH+100);
  F.chomp-=dt;
  /* feast: the cat sits in the middle and eats its pile */
- const pileX=GW-150;
+ const pileX=GW-150;let flyers=[];
  if(F.feast){const f=F.feast;f.t+=dt;
   F.x+=(GW/2-90-F.x)*Math.min(1,dt*3);F.scale+=(.62-F.scale)*Math.min(1,dt*3);
   const [fx,fy]=mouthXY();
@@ -770,7 +770,8 @@ function fishStep(now){
   /* the pile */
   const pileN=Math.min(PILE.length,f.n-f.eaten-f.fly.length),topY=pileN?PILE[pileN-1][1]:FEET-14;
   for(let i=0;i<pileN;i++){const [px,py]=PILE[i];c.save();c.translate(pileX+px,py);c.rotate((i%3-1)*.18);DRAW.fish(c,{t:i*1.7,gold:i%7===3});c.restore();}
-  for(const fl of f.fly){const u=fl.t,sx=pileX,sy=topY;c.save();c.translate(sx+(fx-sx)*u,sy+(fy-sy)*u-Math.sin(u*PI)*180);c.rotate(-PI/2+u*PI*2);DRAW.fish(c,{t:u*9});c.restore();}
+  /* flying fish are drawn after the cat (see below) so they land in front of it */
+  flyers=f.fly.map(fl=>{const u=fl.t;return [pileX+(fx-pileX)*u,topY+(fy-topY)*u-Math.sin(u*PI)*180,-PI/2+u*PI*2,u];});
   if(f.eaten>=f.n&&!f.fly.length&&f.t>1.2){if(!f.end){f.end=now;pop2(f.n?'*burp*':'hmph.',fx+150,fy-30,'#9b5de5');}
    if(now-f.end>900){F.phase='done';F.doneAt=now;F.feast=null;happyUntil=f.n?now+1e9:0;syncGameUI();}}
  }
@@ -785,6 +786,7 @@ function fishStep(now){
  drawBody(now/1000*1.6);drawHead();silhouette();
  c.save();c.translate(F.x,FEET);c.scale(F.scale,F.scale);c.translate(-250,-516);drawCat(c,now);c.restore();
  walkPh=null;
+ for(const [x,y,r,u] of flyers){c.save();c.translate(x,y);c.rotate(r);const s=u>.85?1-(u-.85)/.15*.5:1;c.scale(s,s);DRAW.fish(c,{t:u*9});c.restore();}
  for(const o of F.items){if(o.state==='fall'||o.state==='spat'){c.save();c.translate(o.x,o.y);c.rotate(o.kind==='fish'?PI/2+Math.sin(o.t*8)*.2:o.rot);DRAW[o.kind](c,o);c.restore();}}
  /* hearts at the end */
  c.save();c.translate(F.x,FEET);c.scale(F.scale,F.scale);c.translate(-250,-516);drawParts(c);c.restore();
