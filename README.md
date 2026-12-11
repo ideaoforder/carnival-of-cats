@@ -15,6 +15,20 @@ Plain JavaScript + `<canvas>`, one file, no build step, no dependencies. Open `i
 - "Surprise me" randomizer, random names, save as PNG
 - Everything persists in `localStorage`
 
+## Go for a walk (phase 2)
+
+Your kitty walks in place down a scrolling street (it uses whatever background you picked, including your own drawing).
+Weird things roll, fly and drift by on three layers:
+
+- **Behind** — small and slow, in the distance (sometimes a whale)
+- **Your lane** — cones, hydrants, rubber ducks, bouncing tennis balls, flying fish, toasters, pizza, UFOs…
+- **In front** — big and fast, passing between you and the camera
+
+Tap the street, press Space/Up, or hit the Jump button; tap again in the air for a double jump. Getting hit just makes
+the kitty dizzy and adds a bonk. There's no game over — the score card counts meters, hops and bonks.
+
+Adding a new weird thing is one function in `DRAW` plus its name in `GROUND_K` or `AIR_K`.
+
 ## How the drawing works
 
 The body and head are each painted onto their own offscreen canvas. Patterns and markings are drawn with
