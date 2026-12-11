@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitty Creator</title>
-<meta name="claude:search" content="A kitty creator toy where you design a cartoon cat on a canvas. Pick fur color, pattern, white markings, eye and nose colors, then dress the cat in hats, glasses, collars and outfits against a city rooftop scene, or draw your own background or upload a photo. Give it a speech bubble with your own words, tap the cat for hearts, randomize, and save a PNG. Then take the kitty for a walk in a side-scrolling street where weird things fly past and you jump to dodge them. A character creator / dress-up game.">
+<meta name="claude:search" content="A kitty creator toy where you design a cartoon cat on a canvas. Pick fur color, pattern, white markings, eye and nose colors, then dress the cat in hats, glasses, collars and outfits against a city rooftop scene, or draw your own background or upload a photo. Give it a speech bubble with your own words, tap the cat for hearts, randomize, and save a PNG. Then take the kitty for a walk in a side-scrolling street where weird things fly past and you jump to dodge them, or play a catch-the-falling-fish game that ends with the kitty eating its whole pile. A character creator / dress-up game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +71,7 @@ label.opt{display:flex;align-items:center;justify-content:center;text-align:cent
     </div>
     <div class="bar">
       <button class="btn hot" id="walk">Go for a walk!</button>
+      <button class="btn hot" id="fishgo">Catch fish!</button>
       <button class="btn" id="sayBtn" aria-pressed="false">Say something</button>
       <textarea id="sayTxt" class="say" rows="3" maxlength="240" placeholder="What does your kitty say? (Enter for a new line)" aria-label="Speech bubble text" hidden></textarea>
     </div>
@@ -88,6 +89,9 @@ label.opt{display:flex;align-items:center;justify-content:center;text-align:cent
 #gc{display:block;width:100%;aspect-ratio:900/500;border:4px solid var(--line);border-radius:28px;box-shadow:0 8px 0 var(--line);touch-action:none;cursor:pointer;background:#ffd9e0;-webkit-user-select:none;user-select:none}
 #game .bar{justify-content:space-between;align-items:center}
 #jump{min-height:64px;min-width:160px;font-size:24px}
+.mv{display:flex;gap:10px}
+#lb,#rb{min-height:64px;min-width:96px;font-size:26px;touch-action:none;-webkit-user-select:none;user-select:none}
+#durs .btn{min-height:56px;font-size:20px}
 #game p{margin:12px 4px 0;color:var(--muted);font-size:15px}
 </style>
 <section id="game" hidden>
@@ -95,8 +99,10 @@ label.opt{display:flex;align-items:center;justify-content:center;text-align:cent
   <div class="bar">
     <button class="btn" id="home">Back to the closet</button>
     <button class="btn hot" id="jump">Jump!</button>
+    <span class="mv" id="moves"><button class="btn" id="lb" aria-label="Move left">◀</button><button class="btn" id="rb" aria-label="Move right">▶</button></span>
+    <span class="mv" id="durs"><button class="btn hot" data-dur="30">30 seconds</button><button class="btn hot" data-dur="60">1 minute</button></span>
   </div>
-  <p>Tap the street, press Space or the Up arrow to jump. Tap again in the air for a double jump. Bonks don't count against you.</p>
+  <p id="ghint"></p>
 </section>
 <script>
 {
@@ -285,7 +291,7 @@ function drawBody(t){
  B.strokeStyle=f;B.lineCap='round';B.lineWidth=34;B.beginPath();B.moveTo(...P[0]);B.quadraticCurveTo(...P[1],...P[2]);B.stroke();
  /* walking in place: front paws lift in turn, back feet follow */
  const sw=walkPh==null?0:Math.sin(walkPh),pL=-Math.max(0,sw)*16,pR=-Math.max(0,-sw)*16,bL=pR*.6,bR=pL*.6;
- fE(B,150,500+bL,30,15,f);fE(B,350,500+bR,30,15,f);fE(B,165,445,52,52,f);fE(B,335,445,52,52,f);fE(B,250,400,100,110,f);
+ fE(B,150,500+bL,30,15,f);fE(B,350,500+bR,30,15,f);fE(B,165-belly*18,445,52+belly*8,52+belly*6,f);fE(B,335+belly*18,445,52+belly*8,52+belly*6,f);fE(B,250,400+belly*12,100+belly*48,110+belly*12,f);
  fE(B,207,494+pL,34,22,f);fE(B,293,494+pR,34,22,f);
  B.globalCompositeOperation='source-atop';
  if(p==='tabby'){B.strokeStyle=pc;B.lineWidth=11;B.lineCap='round';
@@ -328,7 +334,7 @@ function silhouette(){reset(S);S.setTransform(1,0,0,1,0,0);S.drawImage(bodyC,0,0
 
 /* ---------- face ---------- */
 let look=[0,0],happyUntil=0,nextBlink=performance.now()+2500;
-let walkPh=null,dizzyUntil=0;
+let walkPh=null,dizzyUntil=0,mouthOpen=0,belly=0;
 function eye(c,x,y,col,k,happy){
  if(performance.now()<dizzyUntil){const s=(performance.now()/90)%(PI*2);c.save();c.translate(x,y);c.rotate(s*(x<250?1:-1));c.beginPath();
   for(let a=0;a<PI*4.2;a+=.25){const r=2+a*1.75;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}fE(c,0,0,26,30,'#fff');c.beginPath();
@@ -348,7 +354,9 @@ function face(c,now){
  eye(c,198,240,odd?'#4fa3ff':state.eyes,k,happy);eye(c,302,240,odd?'#f2c230':state.eyes,k,happy);
  fE(c,156,284,22,13,'rgba(255,110,150,.32)');fE(c,344,284,22,13,'rgba(255,110,150,.32)');
  c.beginPath();c.moveTo(237,266);c.quadraticCurveTo(250,259,263,266);c.quadraticCurveTo(257,281,250,282);c.quadraticCurveTo(243,281,237,266);c.closePath();c.fillStyle=state.nose;c.fill();ol(c,3);
- c.beginPath();c.moveTo(250,282);c.lineTo(250,290);c.moveTo(229,287);c.quadraticCurveTo(240,301,250,290);c.quadraticCurveTo(260,301,271,287);ol(c,3.5);
+ if(mouthOpen>.08){const h=6+mouthOpen*30;E(c,250,288+h/2,15+mouthOpen*11,h/2+2);c.fillStyle='#5a2236';c.fill();ol(c,3.5);
+  c.save();E(c,250,288+h/2,15+mouthOpen*11,h/2+2);c.clip();fE(c,250,290+h,15,9,'#ff7a9a');c.restore();}
+ else{c.beginPath();c.moveTo(250,282);c.lineTo(250,290);c.moveTo(229,287);c.quadraticCurveTo(240,301,250,290);c.quadraticCurveTo(260,301,271,287);ol(c,3.5);}
  if(happy){c.beginPath();c.moveTo(240,294);c.quadraticCurveTo(250,312,260,294);c.closePath();c.fillStyle='#ff6f8e';c.fill();ol(c,3);}
  c.globalAlpha=.65;c.strokeStyle=INK;c.lineWidth=2.5;
  for(const s of [-1,1]){const m=x=>250+s*(x-250);line(c,m(150),270,m(92),260);line(c,m(150),282,m(88),284);line(c,m(152),294,m(96),308);}
@@ -559,8 +567,8 @@ const DRAW={
  ball(c){E(c,0,-16,16,16);c.fillStyle='#d8f04a';c.fill();ol(c,4);c.beginPath();c.arc(-16,-16,12,-.9,.9);ol(c,3,'#fff');c.beginPath();c.arc(16,-16,12,PI-.9,PI+.9);ol(c,3,'#fff');},
  snail(c,o){E(c,-2,-8,34,8);c.fillStyle='#c9e08a';c.fill();ol(c,4);c.strokeStyle=INK;c.lineWidth=3;line(c,-26,-12,-32,-30);line(c,-20,-12,-22,-32);fE(c,-32,-31,4,4,INK);fE(c,-22,-33,4,4,INK);
   E(c,6,-28,22,22);c.fillStyle='#e0915a';c.fill();ol(c,4);c.beginPath();for(let a=0;a<PI*4;a+=.3){const r=2+a*1.4;c.lineTo(6+Math.cos(a)*r,-28+Math.sin(a)*r);}ol(c,3);},
- fish(c,o){c.rotate(Math.sin(o.t*10)*.15);c.beginPath();c.moveTo(24,0);c.lineTo(44,-15);c.lineTo(44,15);c.closePath();c.fillStyle='#4d96ff';c.fill();ol(c,4);
-  E(c,0,0,30,16);c.fillStyle='#7fc8f8';c.fill();ol(c,4);fE(c,-16,-4,4,4,INK);c.beginPath();c.moveTo(-2,-14);c.quadraticCurveTo(8,-26,14,-14);ol(c,3);},
+ fish(c,o){c.rotate(Math.sin(o.t*10)*.15);c.beginPath();c.moveTo(24,0);c.lineTo(44,-15);c.lineTo(44,15);c.closePath();c.fillStyle=o.gold?'#ffb703':'#4d96ff';c.fill();ol(c,4);
+  E(c,0,0,30,16);c.fillStyle=o.gold?'#ffd23f':'#7fc8f8';c.fill();ol(c,4);if(o.gold){fE(c,-4,-6,8,4,'rgba(255,255,255,.7)',-.3);}fE(c,-16,-4,4,4,INK);c.beginPath();c.moveTo(-2,-14);c.quadraticCurveTo(8,-26,14,-14);ol(c,3);},
  pigeon(c,o){E(c,0,0,26,16);c.fillStyle='#9aa0a8';c.fill();ol(c,4);E(c,-24,-10,11,11);c.fill();ol(c,4);fE(c,-27,-12,2.5,2.5,'#f2a65a');
   c.beginPath();c.moveTo(-34,-9);c.lineTo(-42,-6);c.lineTo(-34,-4);c.fillStyle='#f2a65a';c.fill();
   c.save();c.translate(4,-6);c.rotate(Math.sin(o.t*18)*.7-.2);E(c,10,-6,22,8);c.fillStyle='#6e6870';c.fill();ol(c,3.5);c.restore();},
@@ -630,6 +638,7 @@ function drawObjs(c,filter){for(const o of game.objs){if(!filter(o))continue;c.s
 
 function gstep(now){
  if(!game.on)return;
+ if(game.mode==='fish'){fishStep(now);requestAnimationFrame(gstep);return;}
  const dt=Math.min(.05,Math.max(0,(now-game.last)/1000));game.last=now;
  game.speed=Math.min(420,240+game.dist/300);
  game.dist+=game.speed*dt;
@@ -674,16 +683,132 @@ function gstep(now){
   const tip=`${(state.name||'Kitty').trim()||'Kitty'} is going for a walk! Tap to jump.`;c.lineWidth=6;c.strokeStyle=INK;c.strokeText(tip,GW/2,96);c.fillStyle='#fff';c.fillText(tip,GW/2,96);c.globalAlpha=1;}
  requestAnimationFrame(gstep);
 }
-function startWalk(){setDrawing(false);document.querySelector('.app').hidden=true;document.querySelector('header').hidden=true;$('game').hidden=false;
+function showGame(){setDrawing(false);document.querySelector('.app').hidden=true;document.querySelector('header').hidden=true;$('game').hidden=false;}
+function syncGameUI(){const fish=game.mode==='fish';
+ $('jump').hidden=fish;$('moves').hidden=!(fish&&F.phase==='play');$('durs').hidden=!(fish&&(F.phase==='ready'||F.phase==='done'));
+ $('ghint').textContent=fish?'Drag on the picture, use the arrow keys, or hold ◀ ▶ to move. Golden fish count as 3. Boots and socks get spat out.'
+  :'Tap the street, press Space or the Up arrow to jump. Tap again in the air for a double jump. Bonks don\'t count against you.';}
+function startWalk(){showGame();game.mode='walk';syncGameUI();
  Object.assign(game,{on:true,dist:0,speed:240,jy:0,vy:0,air:0,objs:[],pops:[],spawn:.8,bonks:0,hops:0,last:performance.now(),start:performance.now()});
  $('game').scrollIntoView({block:'start'});requestAnimationFrame(gstep);}
-function stopWalk(){game.on=false;walkPh=null;$('game').hidden=true;document.querySelector('.app').hidden=false;document.querySelector('header').hidden=false;}
+function stopWalk(){game.on=false;walkPh=null;mouthOpen=0;belly=0;happyUntil=0;$('game').hidden=true;document.querySelector('.app').hidden=false;document.querySelector('header').hidden=false;}
 $('walk').onclick=startWalk;$('home').onclick=stopWalk;
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
-gc.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+gc.addEventListener('pointerdown',e=>{e.preventDefault();
+ if(game.mode==='fish'){F.drag=true;F.target=gxOf(e);try{gc.setPointerCapture(e.pointerId)}catch(_){}}else jump();});
+gc.addEventListener('pointermove',e=>{if(game.mode==='fish'&&(F.drag||e.pointerType==='mouse'))F.target=gxOf(e);});
+const undrag=e=>{F.drag=false;if(e.pointerType!=='mouse')F.target=null;};
+gc.addEventListener('pointerup',undrag);gc.addEventListener('pointercancel',undrag);
+gc.addEventListener('pointerleave',()=>{if(!F.drag)F.target=null;});
 addEventListener('keydown',e=>{if(!game.on)return;
- if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)jump();}
+ if(game.mode==='fish'){if(e.code==='ArrowLeft'||e.code==='KeyA'){F.keys.l=1;F.target=null;e.preventDefault();}if(e.code==='ArrowRight'||e.code==='KeyD'){F.keys.r=1;F.target=null;e.preventDefault();}}
+ else if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)jump();}
  if(e.code==='Escape')stopWalk();});
+addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')F.keys.l=0;if(e.code==='ArrowRight'||e.code==='KeyD')F.keys.r=0;});
+for(const [id,k] of [['lb','l'],['rb','r']]){const b=$(id);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();F.btn[k]=1;F.target=null;try{b.setPointerCapture(e.pointerId)}catch(_){}});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{F.btn[k]=0;});}
+
+/* =================== Fish Catch =================== */
+const FEET=486,FCS=.45;
+const F={phase:'ready',dur:30,left:0,x:GW/2,target:null,drag:false,keys:{l:0,r:0},btn:{l:0,r:0},items:[],caught:0,golds:0,spat:0,spawn:0,walk:0,chomp:0,feast:null,scale:FCS,doneAt:0};
+const gxOf=e=>{const r=gc.getBoundingClientRect();return (e.clientX-r.left)/r.width*GW;};
+const JUNK=['boot','sock','banana'];
+/* fish-pile slots, bottom row first: 6 + 5 + 4 + 3 + 2 + 1 */
+const PILE=[];for(let r=0;r<6;r++)for(let k=0;k<6-r;k++)PILE.push([(k-(5-r)/2)*44,FEET-14-r*22]);
+function startFish(){showGame();game.mode='fish';Object.assign(F,{phase:'ready',items:[],x:GW/2,scale:FCS,feast:null});belly=0;mouthOpen=0;happyUntil=0;
+ game.on=true;game.last=performance.now();game.pops=[];syncGameUI();$('game').scrollIntoView({block:'start'});requestAnimationFrame(gstep);}
+function fishPlay(d){Object.assign(F,{phase:'play',dur:d,left:d,items:[],caught:0,golds:0,spat:0,spawn:.4,x:GW/2,target:null,feast:null,scale:FCS});
+ belly=0;happyUntil=0;game.pops=[];syncGameUI();}
+$('fishgo').onclick=startFish;
+$('durs').addEventListener('click',e=>{const b=e.target.closest('[data-dur]');if(b)fishPlay(+b.dataset.dur);});
+
+function fishSpawn(){const p=1-F.left/F.dur,r=Math.random(),junk=r<.14,gold=!junk&&r<.22;
+ F.items.push({kind:junk?pick(JUNK):'fish',gold,junk,x:50+Math.random()*(GW-100),y:-40,vy:130+p*190+Math.random()*60,vx:0,t:Math.random()*9,s:1,rot:0,vr:junk?(Math.random()-.5)*5:0,state:'fall',life:0});}
+function mouthXY(){return [F.x,FEET-(516-296)*F.scale];}
+function fishStep(now){
+ const dt=Math.min(.05,Math.max(0,(now-game.last)/1000));game.last=now;
+ const c=gx;c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,GW,GH);
+ gameBg(c,0);
+ const [mx,my]=mouthXY();
+ let moving=0;
+ if(F.phase==='play'){
+  F.left-=dt;
+  /* steer */
+  const dir=(F.keys.r||F.btn.r)-(F.keys.l||F.btn.l),ox=F.x;
+  if(dir)F.x+=dir*560*dt;else if(F.target!=null){const d=F.target-F.x;F.x+=Math.sign(d)*Math.min(Math.abs(d),900*dt);}
+  F.x=Math.max(60,Math.min(GW-60,F.x));moving=Math.abs(F.x-ox);F.walk+=moving*.06;
+  F.spawn-=dt;if(F.spawn<=0){fishSpawn();F.spawn=Math.max(.28,.75-(1-F.left/F.dur)*.4)*(.6+Math.random()*.8);}
+  if(F.left<=0){F.phase='feast';F.left=0;for(const o of F.items)if(o.state==='fall'){o.state='poof';o.life=0;}
+   F.feast={n:F.caught,eaten:0,t:0,next:.9,fly:[],end:0};syncGameUI();}
+ }
+ /* falling things */
+ let wantOpen=0;
+ for(const o of F.items){o.t+=dt;o.life+=dt;o.rot+=o.vr*dt;
+  if(o.state==='fall'){o.y+=o.vy*dt;o.x+=Math.sin(o.t*2.5)*30*dt;
+   if(!o.junk&&o.y<my&&o.y>my-200&&Math.abs(o.x-mx)<120)wantOpen=1;
+   if(Math.abs(o.x-mx)<46&&Math.abs(o.y-my)<26){
+    if(o.junk){o.state='spat';o.vy=-480;o.vx=(o.x<mx?-1:1)*260;o.vr=12;F.spat++;F.chomp=.2;pop2(pick(['blech!','ptooey!','nope!','ew!']),mx,my-90,'#9b5de5');}
+    else{o.state='gone';const v=o.gold?3:1;F.caught+=v;if(o.gold)F.golds++;F.chomp=.14;pop2(o.gold?'+3!':'+1',mx+(Math.random()-.5)*40,my-80,o.gold?'#ffb703':'#4d96ff');}
+   }else if(o.y>FEET-8){o.state='flop';o.y=FEET-8;o.vy=-220;o.life=0;}}
+  else if(o.state==='flop'){o.vy+=900*dt;o.y=Math.min(FEET-8,o.y+o.vy*dt);if(o.y>=FEET-8)o.vy=-Math.abs(o.vy)*.45;o.rot=Math.sin(o.t*20)*.5;}
+  else if(o.state==='spat'){o.vy+=1300*dt;o.y+=o.vy*dt;o.x+=o.vx*dt;}
+ }
+ F.items=F.items.filter(o=>o.state!=='gone'&&!(o.state==='flop'&&o.life>1.2)&&!(o.state==='poof'&&o.life>.4)&&o.y<GH+100);
+ F.chomp-=dt;
+ /* feast: the cat sits in the middle and eats its pile */
+ const pileX=GW-150;
+ if(F.feast){const f=F.feast;f.t+=dt;
+  F.x+=(GW/2-90-F.x)*Math.min(1,dt*3);F.scale+=(.62-F.scale)*Math.min(1,dt*3);
+  const [fx,fy]=mouthXY();
+  const left=f.n-f.eaten-f.fly.length;
+  f.next-=dt;if(left>0&&f.next<=0&&f.t>1){f.fly.push({t:0});f.next=Math.max(.07,Math.min(.38,4/f.n));}
+  for(const fl of f.fly)fl.t+=dt/.45;
+  for(const fl of f.fly.filter(q=>q.t>=1)){f.eaten++;F.chomp=.12;belly=Math.min(1,f.eaten/30);if(f.eaten%Math.max(1,Math.round(f.n/8))===0||f.n<8)pop2(pick(['nom','nom!','munch','chomp','mmm']),fx-150+Math.random()*40,fy-40-Math.random()*60,'#ff5c7a');}
+  f.fly=f.fly.filter(q=>q.t<1);
+  wantOpen=f.fly.length?1:0;
+  /* the pile */
+  const pileN=Math.min(PILE.length,f.n-f.eaten-f.fly.length),topY=pileN?PILE[pileN-1][1]:FEET-14;
+  for(let i=0;i<pileN;i++){const [px,py]=PILE[i];c.save();c.translate(pileX+px,py);c.rotate((i%3-1)*.18);DRAW.fish(c,{t:i*1.7,gold:i%7===3});c.restore();}
+  for(const fl of f.fly){const u=fl.t,sx=pileX,sy=topY;c.save();c.translate(sx+(fx-sx)*u,sy+(fy-sy)*u-Math.sin(u*PI)*180);c.rotate(-PI/2+u*PI*2);DRAW.fish(c,{t:u*9});c.restore();}
+  if(f.eaten>=f.n&&!f.fly.length&&f.t>1.2){if(!f.end){f.end=now;pop2(f.n?'*burp*':'hmph.',fx+150,fy-30,'#9b5de5');}
+   if(now-f.end>900){F.phase='done';F.doneAt=now;F.feast=null;happyUntil=f.n?now+1e9:0;syncGameUI();}}
+ }
+ if(F.phase==='done'){F.x+=(GW/2-F.x)*Math.min(1,dt*3);if(F.caught&&Math.random()<dt*4)pop(1);}
+ /* mouth */
+ const tgt=F.chomp>0?0:F.phase==='play'?(wantOpen?1:.35):wantOpen?1:0;
+ mouthOpen+=(tgt-mouthOpen)*Math.min(1,dt*(tgt>mouthOpen?14:30));
+ /* things behind/below the cat, then the cat */
+ for(const o of F.items){if(o.state==='flop'||o.state==='poof'){c.save();c.globalAlpha=o.state==='poof'?1-o.life/.4:Math.min(1,(1.2-o.life)*3);c.translate(o.x,o.y);c.rotate(o.rot+(o.kind==='fish'?0:0));DRAW[o.kind](c,o);c.restore();}}
+ fE(c,F.x,FEET+4,90*F.scale/FCS,10,'rgba(30,10,40,.22)');
+ walkPh=moving>0.5?F.walk:null;
+ drawBody(now/1000*1.6);drawHead();silhouette();
+ c.save();c.translate(F.x,FEET);c.scale(F.scale,F.scale);c.translate(-250,-516);drawCat(c,now);c.restore();
+ walkPh=null;
+ for(const o of F.items){if(o.state==='fall'||o.state==='spat'){c.save();c.translate(o.x,o.y);c.rotate(o.kind==='fish'?PI/2+Math.sin(o.t*8)*.2:o.rot);DRAW[o.kind](c,o);c.restore();}}
+ /* hearts at the end */
+ c.save();c.translate(F.x,FEET);c.scale(F.scale,F.scale);c.translate(-250,-516);drawParts(c);c.restore();
+ /* pops */
+ c.textAlign='center';c.textBaseline='middle';
+ for(let i=game.pops.length-1;i>=0;i--){const p=game.pops[i];p.life+=dt;p.y-=40*dt;if(p.life>1){game.pops.splice(i,1);continue;}
+  c.globalAlpha=1-p.life;c.font=`800 ${26+p.life*8}px "Baloo 2", system-ui, sans-serif`;c.lineWidth=6;c.strokeStyle=INK;c.lineJoin='round';c.strokeText(p.txt,p.x,p.y);c.fillStyle=p.col;c.fillText(p.txt,p.x,p.y);c.globalAlpha=1;}
+ /* card + timer */
+ const name=(state.name||'').trim()||'Kitty';
+ const big=(t,y,size=34)=>{c.font=`800 ${size}px "Baloo 2", system-ui, sans-serif`;c.textAlign='center';c.lineWidth=8;c.strokeStyle=INK;c.lineJoin='round';c.strokeText(t,GW/2,y);c.fillStyle='#fff';c.fillText(t,GW/2,y);};
+ if(F.phase==='ready'){big(`Help ${name} catch fish!`,90,40);big('Pick how long to play below.',140,24);}
+ if(F.phase==='play'||F.phase==='feast'){
+  const hud=`${F.caught} fish`;c.font='800 22px "Baloo 2", system-ui, sans-serif';const w=c.measureText(hud).width;rr(c,16,16,w+32,42,16);c.fillStyle='#fffaf4';c.fill();ol(c,4);
+  c.fillStyle=INK;c.textAlign='left';c.fillText(hud,32,38);
+  const bw=260,bx=GW-bw-20,fr=F.left/F.dur;rr(c,bx,20,bw,30,15);c.fillStyle='#fffaf4';c.fill();if(fr>0){rr(c,bx,20,Math.max(30,bw*fr),30,15);c.fillStyle=F.left<5?'#ff5c7a':'#6bcb77';c.fill();}rr(c,bx,20,bw,30,15);ol(c,4);
+  c.fillStyle=INK;c.textAlign='center';c.font='800 18px "Baloo 2", system-ui, sans-serif';c.fillText(F.phase==='feast'?'Time to eat!':`${Math.ceil(F.left)}s`,bx+bw/2,36);
+  if(F.phase==='play'&&F.dur-F.left<2.5)big('Catch them in your mouth!',110,30);
+  if(F.phase==='feast'&&F.feast&&F.feast.t<1.4)big('Time\'s up! Dinner time!',110,34);}
+ if(F.phase==='done'){const n=F.caught;
+  big(n?`${name} ate ${n} fish!`:`${name} didn't catch any fish.`,80,42);
+  const bits=[F.golds?`${F.golds} golden`:'',F.spat?`spat out ${F.spat} weird thing${F.spat===1?'':'s'}`:''].filter(Boolean).join(' · ');
+  big(n?(bits||'Delicious.'):'Maybe next time!',126,24);
+  if(now-F.doneAt>1200)big('Play again?',172,22);}
+}
 }
 </script>
 </body>

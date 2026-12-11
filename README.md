@@ -29,6 +29,15 @@ the kitty dizzy and adds a bonk. There's no game over — the score card counts 
 
 Adding a new weird thing is one function in `DRAW` plus its name in `GROUND_K` or `AIR_K`.
 
+## Catch fish (phase 3)
+
+Fish rain down; slide the kitty left and right to catch them in its (open, hopeful) mouth. Pick 30 seconds or 1 minute.
+Drag on the picture, use the arrow keys / A-D, or hold the ◀ ▶ buttons. Golden fish count as 3. Boots, socks and
+bananas also fall — the kitty spits those out, no penalty. Missed fish flop on the sidewalk.
+
+When time's up the kitty sits down next to its pile and eats every fish it caught, one at a time, getting rounder as
+it goes. Then a burp, happy eyes and hearts.
+
 ## How the drawing works
 
 The body and head are each painted onto their own offscreen canvas. Patterns and markings are drawn with
