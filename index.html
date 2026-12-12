@@ -44,6 +44,8 @@ header p{margin:4px 0 0;color:var(--muted)}
 .tools .opt{flex:0 0 auto;min-width:52px}
 .tools .btn{margin-left:auto}
 label.opt{display:flex;align-items:center;justify-content:center;text-align:center}
+#resetAsk{align-items:center;padding:12px 14px;border:3px solid var(--line);border-radius:20px;background:var(--card)}
+.ask{flex:1 1 220px;font-weight:700}
 #msg{min-height:1.4em;margin:8px 4px 0;color:var(--muted);font-size:15px}
 .panel{flex:1 1 360px;max-width:500px;background:var(--card);border:4px solid var(--line);border-radius:28px;box-shadow:0 8px 0 var(--line);overflow:hidden}
 .tabs{display:flex;border-bottom:4px solid var(--line)}
@@ -73,6 +75,12 @@ label.opt{display:flex;align-items:center;justify-content:center;text-align:cent
       <div class="name"><input id="nm" maxlength="16" aria-label="Kitty name" placeholder="Name your kitty"><button class="btn" id="rname" title="Random name" aria-label="Random name">?</button></div>
       <button class="btn hot" id="rand">Surprise me</button>
       <button class="btn" id="save" hidden>Save picture</button>
+      <button class="btn" id="reset">Start over</button>
+    </div>
+    <div class="bar" id="resetAsk" hidden role="alertdialog" aria-label="Start over?">
+      <span class="ask">Start over with a brand-new kitty? This also erases your drawn or uploaded background.</span>
+      <button class="btn hot" id="resetYes">Yes, start over</button>
+      <button class="btn" id="resetNo">Keep my kitty</button>
     </div>
     <div class="bar">
       <button class="btn hot" id="walk">Go for a walk!</button>
@@ -547,6 +555,19 @@ saveBtn.onclick=()=>{cv.toBlob(async blob=>{
   catch(err){msg.textContent=err&&err.code==='declined'?'Save cancelled.':'Saving is not available here.';if(err&&['unavailable','host_unavailable','not_granted','capability_disabled','capability_removed'].includes(err.code))saveBtn.hidden=true;}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 },'image/png');};
+
+/* =================== Start over =================== */
+$('reset').onclick=()=>{$('resetAsk').hidden=false;$('resetNo').focus();};
+$('resetNo').onclick=()=>{$('resetAsk').hidden=true;};
+$('resetYes').onclick=()=>{
+ setDrawing(false);
+ state={...DEFAULT,music:state.music};save();
+ nm.value=state.name;syncSay();
+ paper(PAPER);reset(IK);undo.length=0;clearTimeout(saveT);
+ try{localStorage.removeItem(KEY+'-base');localStorage.removeItem(KEY+'-ink');}catch(e){}
+ tab='Fur';renderTabs();renderFields();
+ $('resetAsk').hidden=true;$('msg').textContent='Fresh kitty!';pop(5);
+};
 
 /* =================== Music =================== */
 /* music.mp3 is 16 bars at 78 bpm; Web Audio loops it without the gap an <audio loop> leaves */
