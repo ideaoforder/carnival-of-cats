@@ -18,7 +18,11 @@ button,input,textarea{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-header{text-align:center;padding:20px 16px 0}
+header{text-align:center;padding:20px 16px 0;position:relative;max-width:1120px;margin:0 auto}
+header .snd{position:absolute;right:16px;top:16px}
+.snd{width:52px;height:52px;min-height:52px;padding:0;display:inline-grid;place-items:center}
+.snd svg{width:28px;height:28px}
+.snd[aria-pressed=false]{opacity:.75}
 h1{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;letter-spacing:.5px}
 h1 span{color:var(--accent)}
 header p{margin:4px 0 0;color:var(--muted)}
@@ -58,6 +62,7 @@ label.opt{display:flex;align-items:center;justify-content:center;text-align:cent
 .opt.sel{background:var(--accent);color:#fff}
 </style>
 <header>
+  <button class="btn snd" aria-label="Music" aria-pressed="true"></button>
   <h1>Kitty <span>Creator</span></h1>
   <p>Pick the fur, pick the fit. Tap your kitty for some love.</p>
 </header>
@@ -97,7 +102,7 @@ label.opt{display:flex;align-items:center;justify-content:center;text-align:cent
 <section id="game" hidden>
   <canvas id="gc" aria-label="Your kitty out for a walk. Tap to jump."></canvas>
   <div class="bar">
-    <button class="btn" id="home">Back to the closet</button>
+    <span class="mv"><button class="btn" id="home">Back to the closet</button><button class="btn snd" aria-label="Music" aria-pressed="true"></button></span>
     <button class="btn hot" id="jump">Jump!</button>
     <span class="mv" id="moves"><button class="btn" id="lb" aria-label="Move left">◀</button><button class="btn" id="rb" aria-label="Move right">▶</button></span>
     <span class="mv" id="durs"><button class="btn hot" data-dur="30">30 seconds</button><button class="btn hot" data-dur="60">1 minute</button></span>
@@ -542,6 +547,31 @@ saveBtn.onclick=()=>{cv.toBlob(async blob=>{
   catch(err){msg.textContent=err&&err.code==='declined'?'Save cancelled.':'Saving is not available here.';if(err&&['unavailable','host_unavailable','not_granted','capability_disabled','capability_removed'].includes(err.code))saveBtn.hidden=true;}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 },'image/png');};
+
+/* =================== Music =================== */
+/* music.mp3 is 16 bars at 78 bpm; Web Audio loops it without the gap an <audio loop> leaves */
+const LOOP=64*60/78;
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
+const ICON_ON=SPK+'<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>',ICON_OFF=SPK+'<path d="M17 9l5 6M22 9l-5 6"/></svg>';
+let musicOn=state.music!==false,actx=null,mbuf=null,msrc=null,mgain=null;
+function ensureAudio(){if(actx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ actx=new AC();mgain=actx.createGain();mgain.gain.value=0;mgain.connect(actx.destination);
+ fetch('music.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,bad)=>actx.decodeAudioData(b,ok,bad))).then(buf=>{mbuf=buf;syncMusic();}).catch(()=>{});}
+function syncMusic(){
+ document.querySelectorAll('.snd').forEach(b=>{b.innerHTML=musicOn?ICON_ON:ICON_OFF;b.setAttribute('aria-pressed',musicOn);b.title=musicOn?'Music on (tap to turn off)':'Music off (tap to turn on)';});
+ if(!actx)return;
+ if(musicOn){if(actx.state!=='running')actx.resume().catch(()=>{});
+  if(mbuf&&!msrc){msrc=actx.createBufferSource();msrc.buffer=mbuf;msrc.loop=true;
+   /* some decoders keep the MP3 encoder delay (~25 ms) at the start; skip it so the loop lands on the beat */
+   const lead=mbuf.duration-LOOP>.02?.025:0;msrc.loopStart=lead;msrc.loopEnd=Math.min(mbuf.duration,lead+LOOP);msrc.connect(mgain);msrc.start(0,lead);}
+  mgain.gain.cancelScheduledValues(actx.currentTime);mgain.gain.setTargetAtTime(.5,actx.currentTime,.25);}
+ else{mgain.gain.cancelScheduledValues(actx.currentTime);mgain.gain.setTargetAtTime(0,actx.currentTime,.08);}
+}
+document.querySelectorAll('.snd').forEach(b=>b.addEventListener('click',()=>{musicOn=!musicOn;state.music=musicOn;save();ensureAudio();syncMusic();}));
+/* browsers only allow sound after a tap/click/key, so the first one starts the music */
+const wake=e=>{if(!musicOn||(e.target.closest&&e.target.closest('.snd')))return;if(!actx||actx.state!=='running'||!msrc){ensureAudio();syncMusic();}};
+addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+syncMusic();
 
 /* =================== Phase 2: going for a walk =================== */
 const GW=900,GH=500,GROUND=432,CX=230,CS=.4;

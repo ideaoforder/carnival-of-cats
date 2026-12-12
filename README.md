@@ -13,6 +13,7 @@ Plain JavaScript + `<canvas>`, one file, no build step, no dependencies. Open `i
 - **Backgrounds** — sunset city, night city, polka dots, or your own: draw it (brush sizes, eraser, fill, undo) and/or upload a photo
 - Tail sway, blinking, eyes that follow the pointer, tap for hearts
 - "Surprise me" randomizer, random names, save as PNG
+- Looping background music (`music.mp3`, 16 bars at 78 bpm) with an on/off speaker button on every screen
 - Everything persists in `localStorage`
 
 ## Go for a walk (phase 2)
