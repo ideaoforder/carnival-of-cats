@@ -1,6 +1,6 @@
 # Carnival of Cats
 
-**Kitty Creator** — design a cartoon cat, dress it up, and give it something to say.
+Design a cartoon cat, dress it up, give it something to say — then take it for a walk or feed it a pile of fish.
 
 Plain JavaScript + `<canvas>`, one file, no build step, no dependencies. Open `index.html` in a browser.
 
